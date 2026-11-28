@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L’andamento dei candidati nei sondaggi – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+  .sw--dot { width: 6px; height: 6px; border-radius: 50%; background: var(--grey); opacity: .5; }
+  :root { --pink: #d9579a; }
+  :root[data-theme="dark"] { --pink: #f08cc0; }
+  .r-parties { font-size: 12px; line-height: 1.5; color: var(--ink-2); margin: 8px 0 0; }
+  .r-parties b { color: var(--ink); font-weight: 600; }
+  .r-method { font-size: 12px; line-height: 1.45; color: var(--ink-2); margin: 10px 0 0; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">L’andamento dei candidati nei sondaggi</h1>
+    <p class="r-sub">Francia, media dei sondaggi sulle intenzioni di voto al primo turno delle presidenziali 2027, in %. Da marzo 2025 a oggi</p>
+  </header>
+
+  <figure class="r-chart" id="chart" style="margin-top:24px"></figure>
+  <div class="r-key">
+    <span><i class="sw sw--dot"></i>Singoli sondaggi</span>
+  </div>
+  <p class="r-parties" id="parties"></p>
+  <p class="r-method" id="method"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: sondaggi pubblicati, raccolti da Wikipedia</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var dayLong = R.timeLocale.format("%e %B %Y");
+  var monthLong = R.timeLocale.format("%B %Y");
+  var monShort = R.timeLocale.format("%b");
+  function cap(s) { s = s.trim(); return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  var CANDS = [
+    { k: "LePen",      name: "Le Pen",     full: "Marine Le Pen",      color: "var(--blue-1)", w: 2.5,  dots: true, party: "Rassemblement national", it: "Raggruppamento nazionale, estrema destra" },
+    { k: "Melenchon",  name: "Mélenchon",  full: "Jean-Luc Mélenchon", color: "var(--red)",    w: 2.25, dots: true, party: "La France insoumise",    it: "La Francia ribelle, sinistra radicale" },
+    { k: "Philippe",   name: "Philippe",   full: "Édouard Philippe",   color: "var(--blue-3)", w: 2.25, dots: true, party: "Horizons",               it: "centrodestra" },
+    { k: "Glucksmann", name: "Glucksmann", full: "Raphaël Glucksmann", color: "var(--pink)",   w: 2.25, dots: true, party: "Place publique",         it: "Piazza pubblica, centrosinistra" },
+    { k: "Lisnard",    name: "Lisnard",    full: "David Lisnard",      color: "var(--grey-1)", w: 2.25, dots: true, party: "Nouvelle Énergie",       it: "Nuova energia, destra" },
+    { k: "Retailleau", name: "Retailleau", full: "Bruno Retailleau",   color: "var(--grey-4)", w: 1.5,  party: "Les Républicains", it: "I repubblicani, destra" },
+    { k: "Attal",      name: "Attal",      full: "Gabriel Attal",      color: "var(--grey-4)", w: 1.5,  party: "Renaissance",      it: "Rinascita, il partito di Macron" },
+    { k: "Zemmour",    name: "Zemmour",    full: "Éric Zemmour",       color: "var(--grey-4)", w: 1.5,  party: "Reconquête",       it: "Riconquista, estrema destra" }
+  ];
+  var parse = d3.timeParse("%Y-%m-%d");
+
+  d3.select("#parties").html(CANDS.map(function (c) {
+    return "<b>" + c.full + "</b> " + c.party + " (" + c.it + ")";
+  }).join(" · "));
+
+  Promise.all([R.loadCSV("../data/media.csv"), R.loadCSV("../data/sondaggi.csv")]).then(function (res) {
+    var days = res[0].map(function (r) {
+      var o = { date: parse(r["Data"]) };
+      CANDS.forEach(function (p) { o[p.k] = R.num(r[p.k]); o[p.k + "e"] = R.num(r[p.k + " ±"]); });
+      return o;
+    });
+    var surveys = res[1].map(function (r) {
+      var o = { date: parse(r["Data"]), firm: r["Istituto"] };
+      CANDS.forEach(function (p) { o[p.k] = R.num(r[p.k]); });
+      return o;
+    });
+    var first = days[0], last = days[days.length - 1];
+    CANDS.forEach(function (p) {
+      p.series = days.filter(function (d) { return d[p.k] != null; });
+      p.last = p.series[p.series.length - 1];
+    });
+    var byK = {}; CANDS.forEach(function (p) { byK[p.k] = p; });
+
+    d3.select("#method").text("La media combina " + surveys.length + " sondaggi nazionali con un filtro di Kalman: " +
+      "ogni sondaggio pesa in base al campione, con un limite per l'errore di metodo, e viene corretto per la tendenza sistematica " +
+      "del suo istituto. Quando un sondaggio propone più ipotesi di candidature si usa quella con più candidati. " +
+      "Non sono mostrati i candidati sotto il 3%. I nomi dei partiti in italiano sono una traduzione.");
+
+    // annotazioni calcolate dai dati: Philippe all'inizio e minimo di Lisnard
+    var phStart = byK.Philippe.series[0];
+    var liLow = d3.least(byK.Lisnard.series, function (d) { return d.Lisnard; });
+
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clearActive = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clearActive(); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var m = { top: 14, right: narrow ? 108 : 112, bottom: 30, left: 28 };
+      var H = narrow ? 400 : 470;
+      var w = W - m.left - m.right, h = H - m.top - m.bottom;
+
+      var x = d3.scaleTime().domain([first.date, last.date]).range([0, w]);
+      var yMax = 40;
+      var y = d3.scaleLinear().domain([0, yMax]).range([h, 0]);
+      var yTicks = d3.range(0, yMax + 0.1, narrow ? 10 : 5);
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a linee: Marine Le Pen è in testa in tutto il periodo e oggi è al " + fmt(byK.LePen.last.LePen, 1) +
+          "%, Mélenchon al " + fmt(byK.Melenchon.last.Melenchon, 1) + "%; Philippe scende dal " + fmt(phStart.Philippe, 1) + " al " +
+          fmt(byK.Philippe.last.Philippe, 1) + "%, Lisnard sale al " + fmt(byK.Lisnard.last.Lisnard, 1) + "%.");
+      svg.append("title").text("Francia, media dei sondaggi per il primo turno delle presidenziali 2027");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+
+      // griglia
+      g.append("g").attr("class", "grid").selectAll("line").data(yTicks).join("line")
+        .attr("x1", 0).attr("x2", w)
+        .attr("y1", function (d) { return Math.round(y(d)) + 0.5; }).attr("y2", function (d) { return Math.round(y(d)) + 0.5; })
+        .attr("class", function (d) { return d === 0 ? "baseline" : null; });
+      g.append("g").selectAll("text").data(yTicks).join("text").attr("class", "tick-label")
+        .attr("x", -8).attr("y", function (d) { return y(d); }).attr("dy", "0.35em").attr("text-anchor", "end")
+        .text(function (d) { return fmt(d, 0); });
+
+      // asse X: gennaio e luglio
+      var ticks = d3.timeMonth.range(first.date, last.date).filter(function (d) { return d.getMonth() % 6 === 0; })
+        .filter(function (d) { return x(d) > 18 && x(d) < w - 18; });
+      var xa = g.append("g").attr("transform", "translate(0," + h + ")");
+      xa.selectAll("line").data(ticks).join("line")
+        .attr("x1", function (d) { return Math.round(x(d)) + 0.5; }).attr("x2", function (d) { return Math.round(x(d)) + 0.5; })
+        .attr("y1", 0).attr("y2", 5).style("stroke", "var(--ink)");
+      xa.selectAll("text").data(ticks).join("text").attr("class", "tick-label")
+        .attr("x", function (d) { return x(d); }).attr("y", 20).attr("text-anchor", "middle")
+        .text(function (d) { return monShort(d) + (narrow ? " ’" + d3.timeFormat("%y")(d) : " " + d3.timeFormat("%Y")(d)); });
+
+      // singoli sondaggi
+      var gDots = g.append("g");
+      CANDS.filter(function (p) { return p.dots; }).forEach(function (p) {
+        gDots.append("g").attr("class", "mark").selectAll("circle")
+          .data(surveys.filter(function (s) { return s[p.k] != null; })).join("circle")
+          .attr("cx", function (s) { return x(s.date); }).attr("cy", function (s) { return y(s[p.k]); })
+          .attr("r", narrow ? 1.4 : 1.8).style("fill", p.color).style("opacity", 0.25);
+      });
+      R.enter(gDots, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.6);
+
+      // linee (dalla più tenue alla più importante)
+      CANDS.slice().reverse().forEach(function (p) {
+        var line = d3.line().curve(d3.curveMonotoneX).x(function (d) { return x(d.date); }).y(function (d) { return y(d[p.k]); });
+        var path = g.append("path").datum(p.series).attr("class", "mark")
+          .style("fill", "none").style("stroke", p.color).attr("stroke-width", p.w)
+          .attr("stroke-linejoin", "round").attr("stroke-linecap", "round").attr("d", line);
+        var L = path.node().getTotalLength();
+        R.enter(path, phase,
+          function (s) { s.attr("stroke-dasharray", L + " " + L).attr("stroke-dashoffset", L); },
+          function (s) { s.attr("stroke-dashoffset", 0); });
+      });
+
+      // etichette dirette a destra, distanziate
+      var labs = CANDS.map(function (p) { return { p: p, y0: y(p.last[p.k]), y: y(p.last[p.k]) }; })
+        .sort(function (a, b) { return a.y0 - b.y0; });
+      var gap = 15;
+      for (var it = 0; it < 120; it++) {
+        for (var j = 1; j < labs.length; j++) {
+          var dd = labs[j].y - labs[j - 1].y;
+          if (dd < gap) { var s = (gap - dd) / 2; labs[j].y += s; labs[j - 1].y -= s; }
+        }
+        var over = labs[labs.length - 1].y - (h + 2);
+        if (over > 0) labs.forEach(function (l) { l.y -= over / labs.length; });
+      }
+      var gLab = g.append("g");
+      labs.forEach(function (l) {
+        var lx = x(l.p.last.date) + 8;
+        if (Math.abs(l.y - l.y0) > 4) {
+          gLab.append("line").attr("x1", lx - 6).attr("x2", lx - 2).attr("y1", l.y0).attr("y2", l.y)
+            .style("stroke", l.p.color).attr("stroke-width", 1);
+        }
+        gLab.append("text").attr("class", "series-label").attr("x", lx).attr("y", l.y).attr("dy", "0.35em")
+          .style("font-weight", l.p.dots ? 600 : 400).style("fill", "var(--ink)")
+          .text(l.p.name + " " + fmt(l.p.last[l.p.k], 1));
+      });
+      R.enter(gLab, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.85);
+
+      // annotazioni (max due)
+      var an = g.append("g").attr("class", "anno");
+      function anno(d, v, ty, txt, width, left) {
+        var cx = x(d.date), cy = y(v);
+        an.append("line").attr("x1", cx).attr("x2", cx).attr("y1", cy).attr("y2", ty + (ty < cy ? 4 : -12));
+        an.append("circle").attr("cx", cx).attr("cy", cy).attr("r", 2.5);
+        an.append("text").attr("x", left ? cx - 4 : cx + 4).attr("y", ty).attr("text-anchor", left ? "end" : "start")
+          .text(txt).call(R.wrap, width);
+      }
+      anno(phStart, phStart.Philippe, y(28), cap(monthLong(phStart.date)) + ": Philippe al " + fmt(phStart.Philippe, 1) + "%, secondo dietro Le Pen", narrow ? 120 : 220);
+      // Lisnard: testo a sinistra del punto, nella fascia libera sotto le linee grigie
+      (function () {
+        var cx = x(liLow.date), cy = y(liLow.Lisnard);
+        an.append("circle").attr("cx", cx).attr("cy", cy).attr("r", 2.5);
+        an.append("text").attr("x", cx - 7).attr("y", narrow ? cy - 6 : cy + 4).attr("text-anchor", "end")
+          .text(cap(monthLong(liLow.date)) + ": Lisnard al " + fmt(liLow.Lisnard, 1) + "%, poi la rimonta").call(R.wrap, narrow ? 150 : 300);
+      })();
+      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.5);
+
+      // crosshair + tooltip
+      var cross = g.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", h).style("opacity", 0);
+      var dots = g.append("g");
+      function activate(d) {
+        var cx = x(d.date);
+        cross.attr("x1", cx).attr("x2", cx).style("opacity", 1);
+        var rows = CANDS.filter(function (p) { return d[p.k] != null; })
+          .sort(function (a, b) { return d[b.k] - d[a.k]; });
+        dots.selectAll("circle").data(rows).join("circle")
+          .attr("cx", cx).attr("cy", function (p) { return y(d[p.k]); }).attr("r", 4)
+          .style("fill", function (p) { return p.color; }).style("stroke", "var(--bg)").attr("stroke-width", 1.5);
+        var nPolls = surveys.filter(function (s) { return Math.abs(s.date - d.date) < 4 * 864e5; }).length;
+        tip.show(R.tipHTML({
+          title: cap(dayLong(d.date)),
+          rows: rows.map(function (p) { return [p.full + " <span style='font-weight:400'>(" + p.party + ")</span>", fmt(d[p.k], 1) + "% <span style='font-weight:400;color:var(--ink-2)'>±" + fmt(d[p.k + "e"], 1) + "</span>"]; }),
+          note: (nPolls ? nPolls + (nPolls === 1 ? " sondaggio" : " sondaggi") + " in una settimana attorno a questa data" : "Nessun sondaggio in questa settimana") + ". ± = margine al 95%"
+        }), cx + m.left, y(d[rows[0].k]) + m.top);
+      }
+      clearActive = function () { cross.style("opacity", 0); dots.selectAll("circle").remove(); };
+      var bis = d3.bisector(function (d) { return d.date; }).center;
+      g.append("rect").attr("class", "hit").attr("x", 0).attr("y", -m.top).attr("width", w).attr("height", h + m.top)
+        .on("pointermove pointerdown", function (ev) { activate(days[bis(days, x.invert(d3.pointer(ev, g.node())[0]))]); })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clearActive(); } });
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>
