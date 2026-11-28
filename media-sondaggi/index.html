@@ -23,7 +23,7 @@
 <main class="radar">
   <header>
     <h1 class="r-title">L’andamento dei candidati nei sondaggi</h1>
-    <p class="r-sub">Francia, media dei sondaggi sulle intenzioni di voto al primo turno delle presidenziali 2027, in %. Da marzo 2025 a oggi</p>
+    <p class="r-sub">Francia, media dei sondaggi sulle intenzioni di voto al primo turno delle presidenziali 2027, in %. Da gennaio 2026 a oggi</p>
   </header>
 
   <figure class="r-chart" id="chart" style="margin-top:24px"></figure>
@@ -86,8 +86,9 @@
       "del suo istituto. Quando un sondaggio propone più ipotesi di candidature si usa quella con più candidati. " +
       "Non sono mostrati i candidati sotto il 3%. I nomi dei partiti in italiano sono una traduzione.");
 
-    // annotazioni calcolate dai dati: Philippe all'inizio e minimo di Lisnard
+    // annotazioni calcolate dai dati: massimo di Philippe e minimo di Lisnard
     var phStart = byK.Philippe.series[0];
+    var phPeak = d3.greatest(byK.Philippe.series, function (d) { return d.Philippe; });
     var liLow = d3.least(byK.Lisnard.series, function (d) { return d.Lisnard; });
 
     var host = document.getElementById("chart");
@@ -124,7 +125,7 @@
         .text(function (d) { return fmt(d, 0); });
 
       // asse X: gennaio e luglio
-      var ticks = d3.timeMonth.range(first.date, last.date).filter(function (d) { return d.getMonth() % 6 === 0; })
+      var ticks = d3.timeMonth.range(first.date, last.date).filter(function (d) { return d.getMonth() % 2 === 0; })
         .filter(function (d) { return x(d) > 18 && x(d) < w - 18; });
       var xa = g.append("g").attr("transform", "translate(0," + h + ")");
       xa.selectAll("line").data(ticks).join("line")
@@ -132,7 +133,7 @@
         .attr("y1", 0).attr("y2", 5).style("stroke", "var(--ink)");
       xa.selectAll("text").data(ticks).join("text").attr("class", "tick-label")
         .attr("x", function (d) { return x(d); }).attr("y", 20).attr("text-anchor", "middle")
-        .text(function (d) { return monShort(d) + (narrow ? " ’" + d3.timeFormat("%y")(d) : " " + d3.timeFormat("%Y")(d)); });
+        .text(function (d) { return monShort(d); });
 
       // singoli sondaggi
       var gDots = g.append("g");
@@ -190,7 +191,7 @@
         an.append("text").attr("x", left ? cx - 4 : cx + 4).attr("y", ty).attr("text-anchor", left ? "end" : "start")
           .text(txt).call(R.wrap, width);
       }
-      anno(phStart, phStart.Philippe, y(28), cap(monthLong(phStart.date)) + ": Philippe al " + fmt(phStart.Philippe, 1) + "%, secondo dietro Le Pen", narrow ? 120 : 220);
+      anno(phPeak, phPeak.Philippe, y(26), cap(monthLong(phPeak.date)) + ": Philippe al " + fmt(phPeak.Philippe, 1) + "%, il suo massimo", narrow ? 120 : 220, true);
       // Lisnard: testo a sinistra del punto, nella fascia libera sotto le linee grigie
       (function () {
         var cx = x(liLow.date), cy = y(liLow.Lisnard);
