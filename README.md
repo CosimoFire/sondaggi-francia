@@ -9,7 +9,7 @@
 - `data/sondaggi.csv`: i singoli sondaggi usati (data = metà del periodo di rilevazione), con il numero di ipotesi pubblicate e i valori dello scenario usato.
 
 ## Fonte e metodo
-- Sondaggi: tabelle del primo turno della pagina Wikipedia "Opinion polling for the 2027 French presidential election", da gennaio 2026.
+- Sondaggi: unione di tre fonti, dal 2026: Wikipedia francese ("Liste de sondages sur l'élection présidentielle française de 2027", base), Wikipedia inglese ("Opinion polling for the 2027 French presidential election") e Poliwave. Stesso istituto e data di fine entro un giorno = stesso sondaggio; per ogni sondaggio si usa la fonte che riporta più candidati.
 - Per ogni sondaggio con più ipotesi di candidature si usa lo scenario con più candidati (a parità, il primo pubblicato).
 - Media: filtro di Kalman (local level, come l'Eurosondaggio di Eunews) con errore di campionamento p(1−p)/n più un errore minimo di metodo e correzione per istituto (house effect). Nessun ancoraggio al voto del 2022.
 - Il calcolo è in `sondaggi_francia/wikipedia/kalman_fr.py` (fuori da questa repository).

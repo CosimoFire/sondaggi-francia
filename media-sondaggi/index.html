@@ -34,7 +34,7 @@
   <p class="r-method" id="method"></p>
 
   <footer class="r-foot">
-    <span>Fonte: sondaggi pubblicati, raccolti da Wikipedia</span>
+    <span>Fonte: sondaggi pubblicati, raccolti da Wikipedia (in francese e in inglese) e Poliwave</span>
     <span>Elaborazione Radar – QN</span>
   </footer>
 </main>
@@ -191,7 +191,7 @@
         an.append("text").attr("x", left ? cx - 4 : cx + 4).attr("y", ty).attr("text-anchor", left ? "end" : "start")
           .text(txt).call(R.wrap, width);
       }
-      anno(phPeak, phPeak.Philippe, y(26), cap(monthLong(phPeak.date)) + ": Philippe al " + fmt(phPeak.Philippe, 1) + "%, il suo massimo", narrow ? 120 : 220, true);
+      anno(phPeak, phPeak.Philippe, y(26), cap(monthLong(phPeak.date)) + ": Philippe al " + fmt(phPeak.Philippe, 1) + "%, il suo massimo", narrow ? 120 : 220, x(phPeak.date) > w / 2);
       // Lisnard: testo a sinistra del punto, nella fascia libera sotto le linee grigie
       (function () {
         var cx = x(liLow.date), cy = y(liLow.Lisnard);
