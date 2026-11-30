@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Pen, il confronto con il 2022 – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+  .sw--diamond { width: 8px; height: 8px; border-radius: 0; transform: rotate(45deg); background: var(--ink-2); margin: 0 2px; }
+  .r-method { font-size: 12px; line-height: 1.45; color: var(--ink-2); margin: 10px 0 0; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Le Pen, il confronto con il 2022</h1>
+    <p class="r-sub">Francia, media dei sondaggi per il primo turno delle presidenziali, in %, a parità di giorni dal voto (10 aprile 2022 e 18 aprile 2027)</p>
+  </header>
+  <figure class="r-chart" id="chart" style="margin-top:24px"></figure>
+  <div class="r-key"><span><i class="sw sw--diamond"></i>Risultato del primo turno 2022</span></div>
+  <p class="r-method" id="method"></p>
+  <footer class="r-foot"><span>Fonte: sondaggi pubblicati, raccolti da Wikipedia e Poliwave</span><span>Elaborazione Radar – QN</span></footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, DMAX = 440, ZEM = 215;
+  var S = [
+    { k: "LePen27",     name: "Le Pen 2027",    color: "var(--blue-1)", w: 3 },
+    { k: "Melenchon27", name: "Mélenchon 2027", color: "var(--red)",    w: 3 },
+    { k: "LePen22",     name: "Le Pen 2022",    color: "var(--blue-3)", w: 2, res: 23.15 },
+    { k: "Macron22",    name: "Macron 2022",    color: "var(--grey-2)", w: 2, res: 27.85 }
+  ];
+  function halo(t) { return t.style("paint-order", "stroke").style("stroke", "var(--bg)").attr("stroke-width", 4).attr("stroke-linejoin", "round"); }
+  R.loadCSV("../data/confronto-2022.csv").then(function (rows) {
+    var days = rows.map(function (r) {
+      var o = { g: R.num(r.Giorni) };
+      S.forEach(function (p) { o[p.k] = R.num(r[p.k]); o[p.k + "e"] = R.num(r[p.k + "e"]); });
+      return o;
+    }).filter(function (d) { return d.g <= DMAX && S.some(function (p) { return d[p.k] != null; }); })
+      .sort(function (a, b) { return b.g - a.g; });
+    var by = {};
+    S.forEach(function (p) {
+      p.series = days.filter(function (d) { return d[p.k] != null; });
+      p.last = p.series[p.series.length - 1]; by[p.k] = p;
+    });
+    var now = by.LePen27.last, gNow = now.g;
+
+    d3.select("#method").text("Le due medie sono calcolate con lo stesso filtro di Kalman, con correzione per istituto; per ogni sondaggio si usa l’ipotesi con più candidati. " +
+      "Fino a settembre 2021 i sondaggi per lo più non includevano Zemmour. Le linee del 2027 si fermano all’ultimo dato, " + gNow + " giorni prima del voto. " +
+      "Per il 2022 le rilevazioni sovrapposte dello stesso istituto contano una volta sola e la media non è agganciata al risultato.");
+
+    var host = document.getElementById("chart"), tip = R.tooltip(host), clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W), m = { top: 24, right: narrow ? 104 : 132, bottom: 46, left: 28 }, H = narrow ? 430 : 490;
+      var w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = d3.scaleLinear().domain([DMAX, 0]).range([0, w]), y = d3.scaleLinear().domain([0, 40]).range([h, 0]);
+      var yT = d3.range(0, 41, narrow ? 10 : 5), xT = narrow ? [400, 200, 0] : [400, 300, 200, 100, 0];
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "A " + gNow + " giorni dal voto Le Pen è al " + fmt(now.LePen27, 1) + "%, contro il " + fmt(now.LePen22, 1) + "% del 2022; Mélenchon al " +
+          fmt(now.Melenchon27, 1) + "%. Nel 2022 in testa c’era Macron con il " + fmt(now.Macron22, 1) + "%.");
+      svg.append("title").text("Presidenziali francesi 2022 e 2027 a parità di giorni dal voto");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      g.append("g").attr("class", "grid").selectAll("line").data(yT).join("line").attr("x1", 0).attr("x2", w)
+        .attr("y1", function (d) { return Math.round(y(d)) + .5; }).attr("y2", function (d) { return Math.round(y(d)) + .5; })
+        .attr("class", function (d) { return d ? null : "baseline"; });
+      g.append("g").selectAll("text").data(yT).join("text").attr("class", "tick-label").attr("x", -8).attr("y", function (d) { return y(d); })
+        .attr("dy", ".35em").attr("text-anchor", "end").text(function (d) { return fmt(d, 0); });
+      var xa = g.append("g").attr("transform", "translate(0," + h + ")");
+      xa.selectAll("line").data(xT).join("line").attr("x1", x).attr("x2", x).attr("y1", 0).attr("y2", 5).style("stroke", "var(--ink)");
+      xa.selectAll("text").data(xT).join("text").attr("class", "tick-label").attr("x", function (d) { return x(d); }).attr("y", 20)
+        .attr("text-anchor", "middle").text(function (d) { return d ? d : "voto"; });
+      xa.append("text").attr("class", "tick-label").attr("x", 0).attr("y", 40).text("Giorni che mancano al primo turno");
+
+      g.append("line").attr("x1", x(gNow)).attr("x2", x(gNow)).attr("y1", 0).attr("y2", h).style("stroke", "var(--ink-2)").attr("stroke-width", .75);
+      g.append("text").attr("class", "tick-label").attr("x", x(gNow)).attr("y", -9).attr("text-anchor", "middle").text("A " + gNow + " giorni dal voto");
+
+      S.slice().reverse().forEach(function (p) {
+        var path = g.append("path").datum(p.series).style("fill", "none").style("stroke", p.color).attr("stroke-width", p.w)
+          .attr("stroke-linejoin", "round").attr("stroke-linecap", "round")
+          .attr("d", d3.line().curve(d3.curveMonotoneX).x(function (d) { return x(d.g); }).y(function (d) { return y(d[p.k]); }));
+        var L = path.node().getTotalLength();
+        R.enter(path, phase, function (s) { s.attr("stroke-dasharray", L + " " + L).attr("stroke-dashoffset", L); }, function (s) { s.attr("stroke-dashoffset", 0); });
+        if (p.res) g.append("rect").attr("x", x(0) - 4).attr("y", y(p.res) - 4).attr("width", 8).attr("height", 8)
+          .attr("transform", "rotate(45 " + x(0) + " " + y(p.res) + ")").style("fill", p.color).style("stroke", "var(--bg)").attr("stroke-width", 1.5);
+      });
+
+      var gl = g.append("g");
+      var lab = S.filter(function (p) { return p.res; }).map(function (p) { return { p: p, y: y(p.res) }; }).sort(function (a, b) { return a.y - b.y; });
+      for (var k = 0; k < 60; k++) for (var j = 1; j < lab.length; j++) {
+        var dd = lab[j].y - lab[j - 1].y;
+        if (dd < 16) { lab[j].y += (16 - dd) / 2; lab[j - 1].y -= (16 - dd) / 2; }
+      }
+      lab.forEach(function (l) {
+        gl.append("text").attr("class", "series-label").attr("x", w + 9).attr("y", l.y).attr("dy", ".35em").style("font-weight", 400)
+          .text(narrow ? l.p.name.replace(" 2022", " ’22") : l.p.name);
+      });
+      [["LePen27", -11], ["Melenchon27", -13]].forEach(function (z) {
+        var p = by[z[0]], cx = x(p.last.g), cy = y(p.last[p.k]);
+        gl.append("circle").attr("cx", cx).attr("cy", cy).attr("r", 4.5).style("fill", p.color).style("stroke", "var(--bg)").attr("stroke-width", 1.5);
+        halo(gl.append("text").attr("class", "series-label").attr("x", cx + 8).attr("y", cy + z[1]))
+          .text((narrow ? p.name.replace(" 2027", " ’27") : p.name) + " " + fmt(p.last[p.k], 1));
+      });
+      R.enter(gl, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * .8);
+
+      var an = g.append("g").attr("class", "anno");
+      var z = days.filter(function (d) { return d.g === ZEM; })[0];
+      if (z && z.LePen22 != null) {
+        var zx = x(ZEM), zy = y(z.LePen22);
+        an.append("line").attr("x1", zx).attr("x2", zx).attr("y1", zy).attr("y2", y(6.4) - 14);
+        an.append("circle").attr("cx", zx).attr("cy", zy).attr("r", 2.5);
+        an.append("text").attr("x", zx).attr("y", y(6.4)).attr("text-anchor", "middle").text("Settembre 2021: Zemmour entra stabilmente nei sondaggi").call(R.wrap, narrow ? 130 : 190);
+      }
+      an.append("circle").attr("cx", x(gNow)).attr("cy", y(now.LePen22)).attr("r", 2.5);
+      an.append("text").attr("x", x(gNow) + 8).attr("y", y(13.6)).text("Allora Le Pen era al " + fmt(now.LePen22, 1) + "%").call(R.wrap, narrow ? 90 : 200);
+      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * .5);
+
+      var cr = g.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", h).style("opacity", 0), dots = g.append("g");
+      function act(d) {
+        var rs = S.filter(function (p) { return d[p.k] != null; }).sort(function (a, b) { return d[b.k] - d[a.k]; });
+        if (!rs.length) return;
+        cr.attr("x1", x(d.g)).attr("x2", x(d.g)).style("opacity", 1);
+        dots.selectAll("circle").data(rs).join("circle").attr("cx", x(d.g)).attr("cy", function (p) { return y(d[p.k]); }).attr("r", 4)
+          .style("fill", function (p) { return p.color; }).style("stroke", "var(--bg)").attr("stroke-width", 1.5);
+        tip.show(R.tipHTML({ title: d.g + " giorni al voto", rows: rs.map(function (p) {
+          return [p.name, fmt(d[p.k], 1) + "% <span style='font-weight:400;color:var(--ink-2)'>±" + fmt(d[p.k + "e"], 1) + "</span>"]; }), note: "± = margine al 95%" }),
+          x(d.g) + m.left, y(d[rs[0].k]) + m.top);
+      }
+      clear = function () { cr.style("opacity", 0); dots.selectAll("circle").remove(); };
+      var bis = d3.bisector(function (d) { return -d.g; }).center;
+      g.append("rect").attr("class", "hit").attr("width", w).attr("height", h)
+        .on("pointermove pointerdown", function (ev) { act(days[bis(days, -x.invert(d3.pointer(ev, g.node())[0]))]); })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>
