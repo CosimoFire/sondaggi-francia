@@ -105,7 +105,7 @@
         var p = by[z[0]], cx = x(p.last.g), cy = y(p.last[p.k]);
         gl.append("circle").attr("cx", cx).attr("cy", cy).attr("r", 4.5).style("fill", p.color).style("stroke", "var(--bg)").attr("stroke-width", 1.5);
         halo(gl.append("text").attr("class", "series-label").attr("x", cx + 8).attr("y", cy + z[1]))
-          .text((narrow ? p.name.replace(" 2027", " ’27") : p.name) + " " + fmt(p.last[p.k], 1));
+          .text((narrow ? p.name.replace(" 2027", " ’27") : p.name));
       });
       R.enter(gl, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * .8);
 
@@ -117,8 +117,6 @@
         an.append("circle").attr("cx", zx).attr("cy", zy).attr("r", 2.5);
         an.append("text").attr("x", zx).attr("y", y(6.4)).attr("text-anchor", "middle").text("Settembre 2021: Zemmour entra stabilmente nei sondaggi").call(R.wrap, narrow ? 130 : 190);
       }
-      an.append("circle").attr("cx", x(gNow)).attr("cy", y(now.LePen22)).attr("r", 2.5);
-      an.append("text").attr("x", x(gNow) + 8).attr("y", y(13.6)).text("Allora Le Pen era al " + fmt(now.LePen22, 1) + "%").call(R.wrap, narrow ? 90 : 200);
       R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * .5);
 
       var cr = g.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", h).style("opacity", 0), dots = g.append("g");
