@@ -27,11 +27,6 @@
   </header>
 
   <figure class="r-chart" id="chart" style="margin-top:24px"></figure>
-  <div class="r-key">
-    <span><i class="sw sw--dot"></i>Singoli sondaggi</span>
-  </div>
-  <p class="r-parties" id="parties"></p>
-  <p class="r-method" id="method"></p>
 
   <footer class="r-foot">
     <span>Fonte: sondaggi pubblicati, raccolti da Wikipedia (in francese e in inglese) e Poliwave</span>
@@ -59,10 +54,6 @@
   ];
   var parse = d3.timeParse("%Y-%m-%d");
 
-  d3.select("#parties").html(CANDS.map(function (c) {
-    return "<b>" + c.full + "</b>: " + c.party + " (" + c.tr + "), " + c.ori;
-  }).join(" · "));
-
   Promise.all([R.loadCSV("../data/media.csv"), R.loadCSV("../data/sondaggi.csv")]).then(function (res) {
     var days = res[0].map(function (r) {
       var o = { date: parse(r["Data"]) };
@@ -80,11 +71,6 @@
       p.last = p.series[p.series.length - 1];
     });
     var byK = {}; CANDS.forEach(function (p) { byK[p.k] = p; });
-
-    d3.select("#method").text("La media combina " + surveys.length + " sondaggi nazionali con un filtro di Kalman: " +
-      "ogni sondaggio pesa in base al campione, con un limite per l'errore di metodo, e viene corretto per la tendenza sistematica " +
-      "del suo istituto. Quando un sondaggio propone più ipotesi di candidature si usa quella con più candidati. " +
-      "Sono mostrati i candidati con almeno il 3% nell'ultima media. I nomi dei partiti in italiano sono una traduzione; l'orientamento politico è una sintesi della redazione.");
 
     // annotazioni calcolate dai dati: massimo di Philippe e minimo di Lisnard
     var phStart = byK.Philippe.series[0];

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>I primi due nei sondaggi, il confronto tra 2027 e 2022 – Radar QN</title>
+<title>Il confronto con il 2022 – Radar QN</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
@@ -18,12 +18,10 @@
 <body>
 <main class="radar">
   <header>
-    <h1 class="r-title">I primi due nei sondaggi, il confronto con il 2022</h1>
+    <h1 class="r-title">Il confronto con il 2022</h1>
     <p class="r-sub">Francia, media dei sondaggi per il primo turno delle presidenziali dei due candidati in testa (nel 2022 Macron e Le Pen, nel 2027 Le Pen e Mélenchon), in %, a parità di giorni che mancano al voto (10 aprile 2022 e 18 aprile 2027)</p>
   </header>
   <figure class="r-chart" id="chart" style="margin-top:24px"></figure>
-  <p class="r-method" id="summary" style="color:var(--ink);font-size:13px"></p>
-  <p class="r-method" id="method"></p>
   <footer class="r-foot"><span>Fonte: sondaggi pubblicati, raccolti da Wikipedia e Poliwave</span><span>Elaborazione Radar – QN</span></footer>
 </main>
 <script>
@@ -50,11 +48,6 @@
     });
     var now = by.LePen27.last, gNow = now.g;
 
-    d3.select("#summary").text("A " + gNow + " giorni dal voto Le Pen è al " + fmt(now.LePen27, 1) + "% e Mélenchon al " + fmt(now.Melenchon27, 1) +
-      "%. Nello stesso momento del 2022 il primo, Macron, era al " + fmt(now.Macron22, 1) + "% e la seconda, Le Pen, al " + fmt(now.LePen22, 1) + "%.");
-    d3.select("#method").text("Le due medie sono calcolate con lo stesso filtro di Kalman, con correzione per istituto; per ogni sondaggio si usa l’ipotesi con più candidati. " +
-      "Fino a settembre 2021 i sondaggi per lo più non includevano Zemmour. Le linee del 2027 si fermano all’ultimo dato, " + gNow + " giorni prima del voto. " +
-      "Per il 2022 le rilevazioni sovrapposte dello stesso istituto contano una volta sola e la media non è agganciata al risultato.");
 
     var host = document.getElementById("chart"), tip = R.tooltip(host), clear = function () {};
     R.dismissOutside(host, function () { tip.hide(); clear(); });
@@ -108,16 +101,6 @@
           .text((narrow ? p.name.replace(" 2027", " ’27") : p.name));
       });
       R.enter(gl, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * .8);
-
-      var an = g.append("g").attr("class", "anno");
-      var z = days.filter(function (d) { return d.g === ZEM; })[0];
-      if (z && z.LePen22 != null) {
-        var zx = x(ZEM), zy = y(z.LePen22);
-        an.append("line").attr("x1", zx).attr("x2", zx).attr("y1", zy).attr("y2", y(6.4) - 14);
-        an.append("circle").attr("cx", zx).attr("cy", zy).attr("r", 2.5);
-        an.append("text").attr("x", zx).attr("y", y(6.4)).attr("text-anchor", "middle").text("Settembre 2021: Zemmour entra stabilmente nei sondaggi").call(R.wrap, narrow ? 130 : 190);
-      }
-      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * .5);
 
       var cr = g.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", h).style("opacity", 0), dots = g.append("g");
       function act(d) {
