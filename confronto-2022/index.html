@@ -22,7 +22,6 @@
     <p class="r-sub">Francia, media dei sondaggi per il primo turno delle presidenziali dei due candidati in testa (nel 2022 Macron e Le Pen, nel 2027 Le Pen e Mélenchon), in %, a parità di giorni che mancano al voto (10 aprile 2022 e 18 aprile 2027)</p>
   </header>
   <figure class="r-chart" id="chart" style="margin-top:24px"></figure>
-  <div class="r-key"><span><i class="sw sw--diamond"></i>Risultato del primo turno 2022</span></div>
   <p class="r-method" id="summary" style="color:var(--ink);font-size:13px"></p>
   <p class="r-method" id="method"></p>
   <footer class="r-foot"><span>Fonte: sondaggi pubblicati, raccolti da Wikipedia e Poliwave</span><span>Elaborazione Radar – QN</span></footer>
@@ -90,8 +89,6 @@
           .attr("d", d3.line().curve(d3.curveMonotoneX).x(function (d) { return x(d.g); }).y(function (d) { return y(d[p.k]); }));
         var L = path.node().getTotalLength();
         R.enter(path, phase, function (s) { s.attr("stroke-dasharray", L + " " + L).attr("stroke-dashoffset", L); }, function (s) { s.attr("stroke-dashoffset", 0); });
-        if (p.res) g.append("rect").attr("x", x(0) - 4).attr("y", y(p.res) - 4).attr("width", 8).attr("height", 8)
-          .attr("transform", "rotate(45 " + x(0) + " " + y(p.res) + ")").style("fill", p.color).style("stroke", "var(--bg)").attr("stroke-width", 1.5);
       });
 
       var gl = g.append("g");
