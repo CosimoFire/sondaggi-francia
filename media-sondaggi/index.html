@@ -47,20 +47,20 @@
   var monShort = R.timeLocale.format("%b");
   function cap(s) { s = s.trim(); return s.charAt(0).toUpperCase() + s.slice(1); }
 
+  // party = partito (nome originale), tr = traduzione, ori = orientamento politico
   var CANDS = [
-    { k: "LePen",      name: "Le Pen",     full: "Marine Le Pen",      color: "var(--blue-1)", w: 2.5,  dots: true, party: "Rassemblement national", it: "Raggruppamento nazionale, estrema destra" },
-    { k: "Melenchon",  name: "Mélenchon",  full: "Jean-Luc Mélenchon", color: "var(--red)",    w: 2.25, dots: true, party: "La France insoumise",    it: "La Francia ribelle, sinistra radicale" },
-    { k: "Philippe",   name: "Philippe",   full: "Édouard Philippe",   color: "var(--blue-3)", w: 2.25, dots: true, party: "Horizons",               it: "centrodestra" },
-    { k: "Glucksmann", name: "Glucksmann", full: "Raphaël Glucksmann", color: "var(--pink)",   w: 2.25, dots: true, party: "Place publique",         it: "Piazza pubblica, centrosinistra" },
-    { k: "Lisnard",    name: "Lisnard",    full: "David Lisnard",      color: "var(--grey-1)", w: 2.25, dots: true, party: "Nouvelle Énergie",       it: "Nuova energia, destra" },
-    { k: "Retailleau", name: "Retailleau", full: "Bruno Retailleau",   color: "var(--grey-4)", w: 1.5,  party: "Les Républicains", it: "I repubblicani, destra" },
-    { k: "Attal",      name: "Attal",      full: "Gabriel Attal",      color: "var(--grey-4)", w: 1.5,  party: "Renaissance",      it: "Rinascita, il partito di Macron" },
-    { k: "Zemmour",    name: "Zemmour",    full: "Éric Zemmour",       color: "var(--grey-4)", w: 1.5,  party: "Reconquête",       it: "Riconquista, estrema destra" }
+    { k: "LePen",      name: "Le Pen",     full: "Marine Le Pen",      color: "var(--blue-1)", w: 2.5,  dots: true, party: "Rassemblement national", tr: "Raggruppamento nazionale", ori: "estrema destra" },
+    { k: "Melenchon",  name: "Mélenchon",  full: "Jean-Luc Mélenchon", color: "var(--red)",    w: 2.25, dots: true, party: "La France insoumise",    tr: "La Francia ribelle",       ori: "sinistra radicale" },
+    { k: "Philippe",   name: "Philippe",   full: "Édouard Philippe",   color: "var(--blue-3)", w: 2.25, dots: true, party: "Horizons",               tr: "Orizzonti",                ori: "centrodestra" },
+    { k: "Glucksmann", name: "Glucksmann", full: "Raphaël Glucksmann", color: "var(--pink)",   w: 2.25, dots: true, party: "Place publique",         tr: "Piazza pubblica",          ori: "centrosinistra" },
+    { k: "Lisnard",    name: "Lisnard",    full: "David Lisnard",      color: "var(--grey-1)", w: 2.25, dots: true, party: "Nouvelle Énergie",       tr: "Nuova energia",            ori: "destra" },
+    { k: "Retailleau", name: "Retailleau", full: "Bruno Retailleau",   color: "var(--grey-4)", w: 1.5,  party: "Les Républicains",       tr: "I Repubblicani",           ori: "destra" },
+    { k: "Attal",      name: "Attal",      full: "Gabriel Attal",      color: "var(--grey-4)", w: 1.5,  party: "Renaissance",            tr: "Rinascita, il partito di Macron", ori: "centro" }
   ];
   var parse = d3.timeParse("%Y-%m-%d");
 
   d3.select("#parties").html(CANDS.map(function (c) {
-    return "<b>" + c.full + "</b> " + c.party + " (" + c.it + ")";
+    return "<b>" + c.full + "</b>: " + c.party + " (" + c.tr + "), " + c.ori;
   }).join(" · "));
 
   Promise.all([R.loadCSV("../data/media.csv"), R.loadCSV("../data/sondaggi.csv")]).then(function (res) {
@@ -84,7 +84,7 @@
     d3.select("#method").text("La media combina " + surveys.length + " sondaggi nazionali con un filtro di Kalman: " +
       "ogni sondaggio pesa in base al campione, con un limite per l'errore di metodo, e viene corretto per la tendenza sistematica " +
       "del suo istituto. Quando un sondaggio propone più ipotesi di candidature si usa quella con più candidati. " +
-      "Non sono mostrati i candidati sotto il 3%. I nomi dei partiti in italiano sono una traduzione.");
+      "Sono mostrati i candidati con almeno il 3% nell'ultima media. I nomi dei partiti in italiano sono una traduzione; l'orientamento politico è una sintesi della redazione.");
 
     // annotazioni calcolate dai dati: massimo di Philippe e minimo di Lisnard
     var phStart = byK.Philippe.series[0];
@@ -215,7 +215,7 @@
         var nPolls = surveys.filter(function (s) { return Math.abs(s.date - d.date) < 4 * 864e5; }).length;
         tip.show(R.tipHTML({
           title: cap(dayLong(d.date)),
-          rows: rows.map(function (p) { return [p.full + " <span style='font-weight:400'>(" + p.party + ")</span>", fmt(d[p.k], 1) + "% <span style='font-weight:400;color:var(--ink-2)'>±" + fmt(d[p.k + "e"], 1) + "</span>"]; }),
+          rows: rows.map(function (p) { return [p.full + "<span style='display:block;font-weight:400;font-size:11px;line-height:1.3'>" + p.party + " · " + p.ori + "</span>", fmt(d[p.k], 1) + "% <span style='font-weight:400;color:var(--ink-2)'>±" + fmt(d[p.k + "e"], 1) + "</span>"]; }),
           note: (nPolls ? nPolls + (nPolls === 1 ? " sondaggio" : " sondaggi") + " in una settimana attorno a questa data" : "Nessun sondaggio in questa settimana") + ". ± = margine al 95%"
         }), cx + m.left, y(d[rows[0].k]) + m.top);
       }
